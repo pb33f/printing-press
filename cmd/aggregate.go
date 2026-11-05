@@ -13,7 +13,8 @@ import (
 	"github.com/pb33f/doctor/terminal"
 )
 
-func (a *application) runAggregateBuild(scanRoot string, opts *rootOptions, palette terminal.Palette, fileConfig *ppconfig.File) (err error) {
+func (a *application) runAggregateBuild(target printingpress.BuildTarget, opts *rootOptions, palette terminal.Palette, fileConfig *ppconfig.File) (err error) {
+	scanRoot := target.Root
 	if opts.noHTML && opts.noLLM && opts.noJSON {
 		return &cliError{
 			message: "all output types are disabled",
@@ -46,7 +47,9 @@ func (a *application) runAggregateBuild(scanRoot string, opts *rootOptions, pale
 		assetMode = printingpress.HTMLAssetModeServed
 	}
 
-	ap, err := printingpress.CreateAggregatePrintingPressFromPath(scanRoot, buildAggregateConfig(scanRoot, outputDir, assetMode, opts, fileConfig))
+	aggregateConfig := buildAggregateConfig(scanRoot, outputDir, assetMode, opts, fileConfig)
+	applyBuildTarget(aggregateConfig, target)
+	ap, err := printingpress.CreateAggregatePrintingPressFromPath(scanRoot, aggregateConfig)
 	if err != nil {
 		return &cliError{
 			message: "unable to create aggregate printing press",
@@ -105,6 +108,18 @@ func (a *application) runAggregateBuild(scanRoot string, opts *rootOptions, pale
 	return nil
 }
 
+// applyBuildTarget carries what detection decided into the aggregate config:
+// the site kind, and for a spec file with a docs folder, the one spec to build.
+func applyBuildTarget(cfg *printingpress.AggregatePrintingPressConfig, target printingpress.BuildTarget) {
+	if cfg == nil {
+		return
+	}
+	cfg.SiteKind = target.SiteKind
+	if len(target.Include) > 0 {
+		cfg.Include = append([]string(nil), target.Include...)
+	}
+}
+
 func buildAggregateConfig(scanRoot, outputDir, assetMode string, opts *rootOptions, fileConfig *ppconfig.File) *printingpress.AggregatePrintingPressConfig {
 	catalogTitle := opts.title
 	if override := strings.TrimSpace(opts.catalogTitle); override != "" {
@@ -135,6 +150,7 @@ func buildAggregateConfig(scanRoot, outputDir, assetMode string, opts *rootOptio
 		return cfg
 	}
 
+	cfg.Brand = fileConfig.SiteBrand()
 	cfg.Include = append([]string(nil), fileConfig.Scan.Include...)
 	cfg.IgnoreRules = append([]string(nil), fileConfig.Scan.IgnoreRules...)
 	cfg.NoiseSegments = append([]string(nil), fileConfig.Grouping.NoiseSegments...)

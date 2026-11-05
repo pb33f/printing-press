@@ -45,6 +45,7 @@ type rootOptions struct {
 	theme                              string
 	configPath                         string
 	buildMode                          string
+	mode                               string
 	maxPools                           int
 	workersPerPool                     int
 	maxPatternRepeatBudget             int
@@ -142,6 +143,7 @@ func (a *application) newRootCommand() *cobra.Command {
 	cmd.Flags().StringVar(&opts.baseURL, "base-url", "", "Base URL to use in generated HTML")
 	cmd.Flags().StringVar(&opts.basePath, "base-path", "", "Base path for resolving local file references")
 	cmd.Flags().StringVar(&opts.buildMode, "build-mode", "", "Aggregate build mode: full, fast, or watch")
+	cmd.Flags().StringVar(&opts.mode, "mode", "", "What to build: api, catalog, or docs (default: decide from the input)")
 	cmd.Flags().IntVar(&opts.maxPools, "max-pools", 0, "Aggregate max concurrent render pools")
 	cmd.Flags().IntVar(&opts.workersPerPool, "workers-per-pool", 0, "Aggregate core budget per render pool")
 	cmd.Flags().IntVar(&opts.maxPatternRepeatBudget, "max-pattern-repeat-budget", 0, "Maximum regex repeat budget for generated mock strings")
@@ -251,19 +253,22 @@ func (a *application) runRoot(cmd *cobra.Command, args []string, opts *rootOptio
 }
 
 func (a *application) runBuild(specArg string, opts *rootOptions, palette terminal.Palette, fileConfig *ppconfig.File, diagnosticsInput io.Reader) (err error) {
-	if !isRemoteInput(specArg) {
-		absPath, absErr := filepath.Abs(specArg)
-		if absErr == nil {
-			if info, statErr := os.Stat(absPath); statErr == nil && info.IsDir() {
-				if hasDeveloperDiagnosticsInput(opts) {
-					return &cliError{
-						message: "lint diagnostics are only supported for single-spec builds",
-						hint:    "Pass a single OpenAPI file or URL with --stdin or --vacuum-report.",
-					}
-				}
-				return a.runAggregateBuild(absPath, opts, palette, fileConfig)
+	mode, err := printingpress.ParseBuildMode(opts.mode)
+	if err != nil {
+		return &cliError{message: "invalid --mode", hint: "Use --mode api, --mode catalog, or --mode docs.", detail: err.Error()}
+	}
+	target, err := printingpress.DetectBuildTarget(specArg, mode)
+	if err != nil {
+		return &cliError{message: "the input does not fit the build mode", detail: err.Error()}
+	}
+	if target.Directory {
+		if hasDeveloperDiagnosticsInput(opts) {
+			return &cliError{
+				message: "lint diagnostics are only supported for single-spec builds",
+				hint:    "Pass a single OpenAPI file or URL with --stdin or --vacuum-report, or use --mode api.",
 			}
 		}
+		return a.runAggregateBuild(target, opts, palette, fileConfig)
 	}
 	return a.runSingleSpecBuild(specArg, opts, palette, diagnosticsInput)
 }
