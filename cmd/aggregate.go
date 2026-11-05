@@ -151,6 +151,7 @@ func buildAggregateConfig(scanRoot, outputDir, assetMode string, opts *rootOptio
 	}
 
 	cfg.Brand = fileConfig.SiteBrand()
+	cfg.NavPath = fileConfig.Site.Nav
 	cfg.Include = append([]string(nil), fileConfig.Scan.Include...)
 	cfg.IgnoreRules = append([]string(nil), fileConfig.Scan.IgnoreRules...)
 	cfg.NoiseSegments = append([]string(nil), fileConfig.Grouping.NoiseSegments...)
