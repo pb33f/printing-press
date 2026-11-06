@@ -145,6 +145,8 @@ func buildAggregateConfig(scanRoot, outputDir, assetMode string, opts *rootOptio
 		DisableSkippedRendering:            opts.disableSkippedRendering,
 		IncludeSpec:                        opts.includeSpec,
 		Footer:                             buildFooterConfig(opts),
+		Theme:                              opts.siteTheme,
+		SiteLayouts:                        opts.siteLayouts,
 	}
 	if fileConfig == nil {
 		return cfg

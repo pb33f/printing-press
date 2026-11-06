@@ -46,6 +46,8 @@ type rootOptions struct {
 	configPath                         string
 	buildMode                          string
 	mode                               string
+	siteTheme                          string
+	siteLayouts                        string
 	maxPools                           int
 	workersPerPool                     int
 	maxPatternRepeatBudget             int
@@ -144,6 +146,7 @@ func (a *application) newRootCommand() *cobra.Command {
 	cmd.Flags().StringVar(&opts.basePath, "base-path", "", "Base path for resolving local file references")
 	cmd.Flags().StringVar(&opts.buildMode, "build-mode", "", "Aggregate build mode: full, fast, or watch")
 	cmd.Flags().StringVar(&opts.mode, "mode", "", "What to build: api, catalog, or docs (default: decide from the input)")
+	cmd.Flags().StringVar(&opts.siteTheme, "site-theme", "", "Site theme: a built-in theme (pb33f, simple) or a theme folder")
 	cmd.Flags().IntVar(&opts.maxPools, "max-pools", 0, "Aggregate max concurrent render pools")
 	cmd.Flags().IntVar(&opts.workersPerPool, "workers-per-pool", 0, "Aggregate core budget per render pool")
 	cmd.Flags().IntVar(&opts.maxPatternRepeatBudget, "max-pattern-repeat-budget", 0, "Maximum regex repeat budget for generated mock strings")
@@ -343,6 +346,8 @@ func (a *application) runSingleSpecBuild(specArg string, opts *rootOptions, pale
 		LLMAggregateSpecSizeThresholdBytes: opts.llmAggregateSpecSizeThresholdBytes,
 		LLMMaxAggregateFileBytes:           opts.llmMaxAggregateFileBytes,
 		LLMGenerateMonoliths:               opts.llmGenerateMonoliths,
+		Theme:                              opts.siteTheme,
+		SiteLayouts:                        opts.siteLayouts,
 	})
 	if err != nil {
 		return &cliError{
