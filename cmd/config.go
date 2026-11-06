@@ -19,6 +19,8 @@ func applyConfigToRootOptions(cmd *cobra.Command, opts *rootOptions, fileConfig 
 	applyStringFlag(cmd, "theme", &opts.theme, fileConfig.Theme)
 	applyStringFlag(cmd, "build-mode", &opts.buildMode, fileConfig.Build.Mode)
 	applyStringFlag(cmd, "mode", &opts.mode, fileConfig.Site.Mode)
+	applyStringFlag(cmd, "site-theme", &opts.siteTheme, fileConfig.Site.Theme)
+	opts.siteLayouts = fileConfig.Site.Layouts
 	applyIntFlag(cmd, "max-pools", &opts.maxPools, fileConfig.Build.MaxPools)
 	applyIntFlag(cmd, "workers-per-pool", &opts.workersPerPool, fileConfig.Build.WorkersPerPool)
 	applyIntFlag(cmd, "max-pattern-repeat-budget", &opts.maxPatternRepeatBudget, fileConfig.Build.MaxPatternRepeatBudget)
