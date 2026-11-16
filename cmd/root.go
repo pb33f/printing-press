@@ -48,6 +48,7 @@ type rootOptions struct {
 	mode                               string
 	siteTheme                          string
 	siteLayouts                        string
+	siteAppURL                         string
 	maxPools                           int
 	workersPerPool                     int
 	maxPatternRepeatBudget             int
@@ -348,6 +349,7 @@ func (a *application) runSingleSpecBuild(specArg string, opts *rootOptions, pale
 		LLMGenerateMonoliths:               opts.llmGenerateMonoliths,
 		Theme:                              opts.siteTheme,
 		SiteLayouts:                        opts.siteLayouts,
+		AppURL:                             opts.siteAppURL,
 	})
 	if err != nil {
 		return &cliError{
