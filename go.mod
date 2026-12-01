@@ -5,7 +5,7 @@ go 1.26.10
 require (
 	charm.land/lipgloss/v2 v2.1.0
 	github.com/daveshanley/vacuum v0.41.0
-	github.com/pb33f/doctor v0.0.88
+	github.com/pb33f/doctor v0.0.89-0.20261201152752-3e8f62b25e3e
 	github.com/pb33f/go-yaml v0.1.1
 	github.com/pb33f/testify v0.1.1
 	github.com/spf13/cobra v1.10.2
