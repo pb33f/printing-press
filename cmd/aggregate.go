@@ -147,6 +147,7 @@ func buildAggregateConfig(scanRoot, outputDir, assetMode string, opts *rootOptio
 		Footer:                             buildFooterConfig(opts),
 		Theme:                              opts.siteTheme,
 		SiteLayouts:                        opts.siteLayouts,
+		TryIt:                              opts.tryIt,
 		AppURL:                             opts.siteAppURL,
 	}
 	if fileConfig == nil {

@@ -131,6 +131,21 @@ ppress --serve --output ./api-docs ./train-travel.yaml
 
 Then open http://127.0.0.1:9090.
 
+### Try It for hosted OpenAPI docs
+
+Live requests are off by default. To enable **Try It** on operation pages,
+serve the generated site on your API origin and set `site.tryIt: true` in
+`printing-press.yaml`, or run the following command.
+
+```bash
+ppress --publish --try-it ./openapi.yaml
+```
+
+Use `--try-it=false` to override the configuration. The editor sends real
+requests when a reader selects **Send**. It uses the server path on the
+docs origin and omits credentials by default. See the [theme hooks](https://github.com/pb33f/doctor/blob/97474490be7d2313a1b2fc7c1fc3824951ce0e05/printingpress/THEMES.md#try-it)
+for session support, operation filters, parameter choices and custom transport.
+
 > Read the full docs at [https://pb33f.io/printing-press/](https://pb33f.io/printing-press/)
 
 ---

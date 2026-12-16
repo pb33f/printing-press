@@ -36,6 +36,7 @@ func applyConfigToRootOptions(cmd *cobra.Command, opts *rootOptions, fileConfig 
 	applyStringFlag(cmd, "footer-content", &opts.footerContent, fileConfig.Footer.Content)
 	applyBoolFlag(cmd, "no-logo", &opts.noLogo, fileConfig.NoLogo)
 	applyBoolFlag(cmd, "disable-export", &opts.disableExport, fileConfig.DisableExport)
+	applyBoolFlag(cmd, "try-it", &opts.tryIt, fileConfig.Site.TryIt)
 	applyBoolFlag(cmd, "include-spec", &opts.includeSpec, fileConfig.IncludeSpec)
 	applyBoolFlag(cmd, "no-html", &opts.noHTML, fileConfig.NoHTML)
 	applyBoolFlag(cmd, "no-llm", &opts.noLLM, fileConfig.NoLLM)
