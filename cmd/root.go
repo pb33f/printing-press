@@ -66,6 +66,7 @@ type rootOptions struct {
 	noLogo                             bool
 	noFooter                           bool
 	disableExport                      bool
+	tryIt                              bool
 	includeSpec                        bool
 	noHTML                             bool
 	noLLM                              bool
@@ -166,6 +167,7 @@ func (a *application) newRootCommand() *cobra.Command {
 	cmd.Flags().BoolVarP(&opts.noLogo, "no-logo", "b", false, "Disable the pb33f banner")
 	cmd.Flags().BoolVar(&opts.noFooter, "no-footer", false, "Disable the generated HTML footer")
 	cmd.Flags().BoolVar(&opts.disableExport, "disable-export", false, "Disable local preview archive export controls")
+	cmd.Flags().BoolVar(&opts.tryIt, "try-it", false, "Enable live requests on hosted OpenAPI operation pages")
 	cmd.Flags().BoolVar(&opts.includeSpec, "include-spec", false, "Render and expose the source API contract with linked source locations")
 	cmd.Flags().BoolVar(&opts.noHTML, "no-html", false, "Skip HTML output")
 	cmd.Flags().BoolVar(&opts.noLLM, "no-llm", false, "Skip LLM output")
@@ -349,6 +351,7 @@ func (a *application) runSingleSpecBuild(specArg string, opts *rootOptions, pale
 		LLMGenerateMonoliths:               opts.llmGenerateMonoliths,
 		Theme:                              opts.siteTheme,
 		SiteLayouts:                        opts.siteLayouts,
+		TryIt:                              opts.tryIt,
 		AppURL:                             opts.siteAppURL,
 	})
 	if err != nil {
