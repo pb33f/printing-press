@@ -15,6 +15,7 @@ import (
 	"github.com/pb33f/doctor/printingpress"
 	ppconfig "github.com/pb33f/doctor/printingpress/config"
 	ppmodel "github.com/pb33f/doctor/printingpress/model"
+	pptheme "github.com/pb33f/doctor/printingpress/theme"
 	"github.com/pb33f/doctor/terminal"
 	"github.com/spf13/cobra"
 )
@@ -147,8 +148,8 @@ func (a *application) newRootCommand() *cobra.Command {
 	cmd.Flags().StringVar(&opts.baseURL, "base-url", "", "Base URL to use in generated HTML")
 	cmd.Flags().StringVar(&opts.basePath, "base-path", "", "Base path for resolving local file references")
 	cmd.Flags().StringVar(&opts.buildMode, "build-mode", "", "Aggregate build mode: full, fast, or watch")
-	cmd.Flags().StringVar(&opts.mode, "mode", "", "What to build: api, catalog, or docs (default: decide from the input)")
-	cmd.Flags().StringVar(&opts.siteTheme, "site-theme", "", "Site theme: a built-in theme (pb33f, simple) or a theme folder")
+	cmd.Flags().StringVar(&opts.mode, "mode", "", "What to build: api, catalog, or docs (a single file keeps API URLs unless you select docs)")
+	cmd.Flags().StringVar(&opts.siteTheme, "site-theme", "", "Site theme: a built-in theme ("+strings.Join(pptheme.BuiltinNames(), ", ")+") or a theme folder")
 	cmd.Flags().IntVar(&opts.maxPools, "max-pools", 0, "Aggregate max concurrent render pools")
 	cmd.Flags().IntVar(&opts.workersPerPool, "workers-per-pool", 0, "Aggregate core budget per render pool")
 	cmd.Flags().IntVar(&opts.maxPatternRepeatBudget, "max-pattern-repeat-budget", 0, "Maximum regex repeat budget for generated mock strings")
@@ -365,17 +366,18 @@ func (a *application) runSingleSpecBuild(specArg string, opts *rootOptions, pale
 	var llmStats *printingpress.PressStatistics
 	var site *ppmodel.Site
 
-	if !opts.noHTML {
-		htmlStats, err = terminal.RunWithActivity(pp, renderer, pp.PrintHTML)
-		if err != nil {
-			return &cliError{message: "html render failed", detail: err.Error()}
-		}
-	}
-
+	// Standalone HTML links to a guide's Markdown only if the file exists.
 	if !opts.noLLM {
 		llmStats, err = terminal.RunWithActivity(pp, renderer, pp.PrintLLM)
 		if err != nil {
 			return &cliError{message: "llm render failed", detail: err.Error()}
+		}
+	}
+
+	if !opts.noHTML {
+		htmlStats, err = terminal.RunWithActivity(pp, renderer, pp.PrintHTML)
+		if err != nil {
+			return &cliError{message: "html render failed", detail: err.Error()}
 		}
 	}
 

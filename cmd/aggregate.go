@@ -109,7 +109,7 @@ func (a *application) runAggregateBuild(target printingpress.BuildTarget, opts *
 }
 
 // applyBuildTarget carries what detection decided into the aggregate config:
-// the site kind, and for a spec file with a docs folder, the one spec to build.
+// the site kind and, for a file in docs mode, the one spec to build.
 func applyBuildTarget(cfg *printingpress.AggregatePrintingPressConfig, target printingpress.BuildTarget) {
 	if cfg == nil {
 		return
