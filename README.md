@@ -121,6 +121,11 @@ ppress ./train-travel.yaml
 
 Open `api-docs/index.html` in your browser and you have static, offline OpenAPI or AsyncAPI docs with no server running.
 
+When you pass a single specification, adding guides in a sibling `docs/` folder
+keeps operation URLs under `operations/`. To build a docs site with that API
+under `services/`, use `ppress --mode docs ./openapi.yaml` or set
+`mode: docs` inside the `site` block in `printing-press.yaml`.
+
 The source API contract is not exposed by default. Set `includeSpec: true` in `printing-press.yaml` or pass `--include-spec` to copy it into the generated site and link source locations. Set `includeSpec: false`, or pass `--include-spec=false` to override an enabled config value, to keep the contract out of the rendered output.
 
 To preview the **published** (web-hosted) layout locally, use `--serve`:
@@ -130,6 +135,21 @@ ppress --serve --output ./api-docs ./train-travel.yaml
 ```
 
 Then open http://127.0.0.1:9090.
+
+### Try It for hosted OpenAPI docs
+
+Live requests are off by default. To enable **Try It** on operation pages,
+serve the generated site on your API origin. Set `tryIt: true` inside the
+`site` block in `printing-press.yaml`, or run the following command.
+
+```bash
+ppress --publish --try-it ./openapi.yaml
+```
+
+Use `--try-it=false` to override the configuration. The editor sends real
+requests when a reader selects **Send**. It uses the server path on the
+docs origin and omits credentials by default. See the [theme hooks](https://github.com/pb33f/doctor/blob/01238a9981c994cdd8e8bb6a5db049f697db290b/printingpress/THEMES.md#try-it)
+for session support, operation filters, parameter choices and custom transport.
 
 > Read the full docs at [https://pb33f.io/printing-press/](https://pb33f.io/printing-press/)
 

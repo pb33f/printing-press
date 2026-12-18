@@ -5,8 +5,8 @@ go 1.26.10
 require (
 	charm.land/lipgloss/v2 v2.1.0
 	github.com/daveshanley/vacuum v0.41.0
-	github.com/pb33f/doctor v0.0.88
-	github.com/pb33f/go-yaml v0.1.1
+	github.com/pb33f/doctor v0.0.92-0.20261218142421-01238a9981c9
+	github.com/pb33f/go-yaml v0.2.0
 	github.com/pb33f/testify v0.1.1
 	github.com/spf13/cobra v1.10.2
 )
@@ -15,7 +15,6 @@ require (
 	charm.land/bubbles/v2 v2.2.1 // indirect
 	charm.land/bubbletea/v2 v2.1.1 // indirect
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
-	github.com/a-h/templ v0.3.1070 // indirect
 	github.com/alecthomas/chroma/v2 v2.27.0 // indirect
 	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
@@ -67,7 +66,7 @@ require (
 	github.com/pb33f/jsonpath v0.8.5 // indirect
 	github.com/pb33f/jsonschema/v6 v6.0.3 // indirect
 	github.com/pb33f/libasyncapi v0.0.7 // indirect
-	github.com/pb33f/libopenapi v0.42.5 // indirect
+	github.com/pb33f/libopenapi v0.45.1 // indirect
 	github.com/pb33f/libopenapi-validator v0.16.3 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.2 // indirect
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect

@@ -18,6 +18,10 @@ func applyConfigToRootOptions(cmd *cobra.Command, opts *rootOptions, fileConfig 
 	applyStringFlag(cmd, "base-path", &opts.basePath, fileConfig.BasePath)
 	applyStringFlag(cmd, "theme", &opts.theme, fileConfig.Theme)
 	applyStringFlag(cmd, "build-mode", &opts.buildMode, fileConfig.Build.Mode)
+	applyStringFlag(cmd, "mode", &opts.mode, fileConfig.Site.Mode)
+	applyStringFlag(cmd, "site-theme", &opts.siteTheme, fileConfig.Site.Theme)
+	opts.siteLayouts = fileConfig.Site.Layouts
+	opts.siteAppURL = fileConfig.Site.AppURL
 	applyIntFlag(cmd, "max-pools", &opts.maxPools, fileConfig.Build.MaxPools)
 	applyIntFlag(cmd, "workers-per-pool", &opts.workersPerPool, fileConfig.Build.WorkersPerPool)
 	applyIntFlag(cmd, "max-pattern-repeat-budget", &opts.maxPatternRepeatBudget, fileConfig.Build.MaxPatternRepeatBudget)
@@ -32,6 +36,7 @@ func applyConfigToRootOptions(cmd *cobra.Command, opts *rootOptions, fileConfig 
 	applyStringFlag(cmd, "footer-content", &opts.footerContent, fileConfig.Footer.Content)
 	applyBoolFlag(cmd, "no-logo", &opts.noLogo, fileConfig.NoLogo)
 	applyBoolFlag(cmd, "disable-export", &opts.disableExport, fileConfig.DisableExport)
+	applyBoolFlag(cmd, "try-it", &opts.tryIt, fileConfig.Site.TryIt)
 	applyBoolFlag(cmd, "include-spec", &opts.includeSpec, fileConfig.IncludeSpec)
 	applyBoolFlag(cmd, "no-html", &opts.noHTML, fileConfig.NoHTML)
 	applyBoolFlag(cmd, "no-llm", &opts.noLLM, fileConfig.NoLLM)

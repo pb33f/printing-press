@@ -15,6 +15,7 @@ import (
 	"github.com/pb33f/doctor/printingpress"
 	ppconfig "github.com/pb33f/doctor/printingpress/config"
 	ppmodel "github.com/pb33f/doctor/printingpress/model"
+	pptheme "github.com/pb33f/doctor/printingpress/theme"
 	"github.com/pb33f/doctor/terminal"
 	"github.com/spf13/cobra"
 )
@@ -45,6 +46,10 @@ type rootOptions struct {
 	theme                              string
 	configPath                         string
 	buildMode                          string
+	mode                               string
+	siteTheme                          string
+	siteLayouts                        string
+	siteAppURL                         string
 	maxPools                           int
 	workersPerPool                     int
 	maxPatternRepeatBudget             int
@@ -62,6 +67,7 @@ type rootOptions struct {
 	noLogo                             bool
 	noFooter                           bool
 	disableExport                      bool
+	tryIt                              bool
 	includeSpec                        bool
 	noHTML                             bool
 	noLLM                              bool
@@ -142,6 +148,8 @@ func (a *application) newRootCommand() *cobra.Command {
 	cmd.Flags().StringVar(&opts.baseURL, "base-url", "", "Base URL to use in generated HTML")
 	cmd.Flags().StringVar(&opts.basePath, "base-path", "", "Base path for resolving local file references")
 	cmd.Flags().StringVar(&opts.buildMode, "build-mode", "", "Aggregate build mode: full, fast, or watch")
+	cmd.Flags().StringVar(&opts.mode, "mode", "", "What to build: api, catalog, or docs (a single file keeps API URLs unless you select docs)")
+	cmd.Flags().StringVar(&opts.siteTheme, "site-theme", "", "Site theme: a built-in theme ("+strings.Join(pptheme.BuiltinNames(), ", ")+") or a theme folder")
 	cmd.Flags().IntVar(&opts.maxPools, "max-pools", 0, "Aggregate max concurrent render pools")
 	cmd.Flags().IntVar(&opts.workersPerPool, "workers-per-pool", 0, "Aggregate core budget per render pool")
 	cmd.Flags().IntVar(&opts.maxPatternRepeatBudget, "max-pattern-repeat-budget", 0, "Maximum regex repeat budget for generated mock strings")
@@ -160,6 +168,7 @@ func (a *application) newRootCommand() *cobra.Command {
 	cmd.Flags().BoolVarP(&opts.noLogo, "no-logo", "b", false, "Disable the pb33f banner")
 	cmd.Flags().BoolVar(&opts.noFooter, "no-footer", false, "Disable the generated HTML footer")
 	cmd.Flags().BoolVar(&opts.disableExport, "disable-export", false, "Disable local preview archive export controls")
+	cmd.Flags().BoolVar(&opts.tryIt, "try-it", false, "Enable live requests on hosted OpenAPI operation pages")
 	cmd.Flags().BoolVar(&opts.includeSpec, "include-spec", false, "Render and expose the source API contract with linked source locations")
 	cmd.Flags().BoolVar(&opts.noHTML, "no-html", false, "Skip HTML output")
 	cmd.Flags().BoolVar(&opts.noLLM, "no-llm", false, "Skip LLM output")
@@ -251,19 +260,22 @@ func (a *application) runRoot(cmd *cobra.Command, args []string, opts *rootOptio
 }
 
 func (a *application) runBuild(specArg string, opts *rootOptions, palette terminal.Palette, fileConfig *ppconfig.File, diagnosticsInput io.Reader) (err error) {
-	if !isRemoteInput(specArg) {
-		absPath, absErr := filepath.Abs(specArg)
-		if absErr == nil {
-			if info, statErr := os.Stat(absPath); statErr == nil && info.IsDir() {
-				if hasDeveloperDiagnosticsInput(opts) {
-					return &cliError{
-						message: "lint diagnostics are only supported for single-spec builds",
-						hint:    "Pass a single OpenAPI file or URL with --stdin or --vacuum-report.",
-					}
-				}
-				return a.runAggregateBuild(absPath, opts, palette, fileConfig)
+	mode, err := printingpress.ParseBuildMode(opts.mode)
+	if err != nil {
+		return &cliError{message: "invalid --mode", hint: "Use --mode api, --mode catalog, or --mode docs.", detail: err.Error()}
+	}
+	target, err := printingpress.DetectBuildTarget(specArg, mode)
+	if err != nil {
+		return &cliError{message: "the input does not fit the build mode", detail: err.Error()}
+	}
+	if target.Directory {
+		if hasDeveloperDiagnosticsInput(opts) {
+			return &cliError{
+				message: "lint diagnostics are only supported for single-spec builds",
+				hint:    "Pass a single OpenAPI file or URL with --stdin or --vacuum-report, or use --mode api.",
 			}
 		}
+		return a.runAggregateBuild(target, opts, palette, fileConfig)
 	}
 	return a.runSingleSpecBuild(specArg, opts, palette, diagnosticsInput)
 }
@@ -338,6 +350,10 @@ func (a *application) runSingleSpecBuild(specArg string, opts *rootOptions, pale
 		LLMAggregateSpecSizeThresholdBytes: opts.llmAggregateSpecSizeThresholdBytes,
 		LLMMaxAggregateFileBytes:           opts.llmMaxAggregateFileBytes,
 		LLMGenerateMonoliths:               opts.llmGenerateMonoliths,
+		Theme:                              opts.siteTheme,
+		SiteLayouts:                        opts.siteLayouts,
+		TryIt:                              opts.tryIt,
+		AppURL:                             opts.siteAppURL,
 	})
 	if err != nil {
 		return &cliError{
@@ -350,17 +366,18 @@ func (a *application) runSingleSpecBuild(specArg string, opts *rootOptions, pale
 	var llmStats *printingpress.PressStatistics
 	var site *ppmodel.Site
 
-	if !opts.noHTML {
-		htmlStats, err = terminal.RunWithActivity(pp, renderer, pp.PrintHTML)
-		if err != nil {
-			return &cliError{message: "html render failed", detail: err.Error()}
-		}
-	}
-
+	// Standalone HTML links to a guide's Markdown only if the file exists.
 	if !opts.noLLM {
 		llmStats, err = terminal.RunWithActivity(pp, renderer, pp.PrintLLM)
 		if err != nil {
 			return &cliError{message: "llm render failed", detail: err.Error()}
+		}
+	}
+
+	if !opts.noHTML {
+		htmlStats, err = terminal.RunWithActivity(pp, renderer, pp.PrintHTML)
+		if err != nil {
+			return &cliError{message: "html render failed", detail: err.Error()}
 		}
 	}
 
