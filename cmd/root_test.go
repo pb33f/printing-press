@@ -584,11 +584,25 @@ func TestBuildAggregateConfig_CarriesBrandAndBuildTarget(t *testing.T) {
 	assert.Empty(t, cfg.SiteKind)
 }
 
-func TestApplyConfigToRootOptions_ReadsSiteMode(t *testing.T) {
+func TestRootSiteConfig(t *testing.T) {
 	cmd := (&application{}).newRootCommand()
+	file := &ppconfig.File{Site: ppconfig.SiteConfig{
+		Mode: "docs", Theme: "simple", Nav: "guides/nav.yaml",
+		Layouts: "layouts", AppURL: "https://app.example.org",
+	}}
 	opts := &rootOptions{}
-	applyConfigToRootOptions(cmd, opts, &ppconfig.File{Site: ppconfig.SiteConfig{Mode: "docs"}})
+	applyConfigToRootOptions(cmd, opts, file)
+	cfg := buildAggregateConfig("/apis", "/site", "hosted", opts, file)
 	assert.Equal(t, "docs", opts.mode)
+	assert.Equal(t, "simple", cfg.Theme)
+	assert.Equal(t, "guides/nav.yaml", cfg.NavPath)
+	assert.Equal(t, "layouts", cfg.SiteLayouts)
+	assert.Equal(t, "https://app.example.org", cfg.AppURL)
+
+	require.NoError(t, cmd.Flags().Set("site-theme", "pb33f"))
+	opts.siteTheme = "pb33f"
+	applyConfigToRootOptions(cmd, opts, file)
+	assert.Equal(t, "pb33f", opts.siteTheme)
 }
 
 func TestBuildAggregateConfig_PropagatesServiceIdentityAndContractRoles(t *testing.T) {
