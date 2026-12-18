@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -49,6 +51,8 @@ func TestRootCommand_HelpIncludesDebugFlag(t *testing.T) {
 	require.NoError(t, cmd.Execute())
 	assert.Contains(t, stdout.String(), "--debug")
 	assert.Contains(t, stdout.String(), "--config")
+	assert.Contains(t, stdout.String(), "--site-theme")
+	assert.Contains(t, stdout.String(), "corporate")
 	assert.Contains(t, stdout.String(), "--build-mode")
 	assert.Contains(t, stdout.String(), "--max-pools")
 	assert.Contains(t, stdout.String(), "--workers-per-pool")
@@ -608,6 +612,130 @@ func TestRootSiteConfig(t *testing.T) {
 	applyConfigToRootOptions(cmd, opts, file)
 	assert.False(t, opts.tryIt)
 	assert.Equal(t, "pb33f", opts.siteTheme)
+}
+
+func TestRootCommand_PublishedUploadForm(t *testing.T) {
+	root := t.TempDir()
+	config := filepath.Join(root, "printing-press.yaml")
+	const spec = `openapi: 3.1.0
+info: {title: Notes, version: 1.0.0}
+paths:
+  /attachments:
+    post:
+      operationId: attach
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Upload'
+                - type: object
+                  properties:
+                    note: {type: string}
+      responses:
+        '201': {description: Attached}
+components:
+  schemas:
+    Upload:
+      type: object
+      required: [files]
+      properties:
+        files: {$ref: '#/components/schemas/Files'}
+        category: {$ref: '#/components/schemas/Category'}
+    Files: {type: array, items: {type: string, format: binary}}
+    Category: {type: string, enum: [draft, final]}
+`
+	require.NoError(t, os.WriteFile(filepath.Join(root, "openapi.yaml"), []byte(spec), 0o644))
+	render := func(site string, flags ...string) string {
+		t.Helper()
+		require.NoError(t, os.WriteFile(config, []byte("site:\n  mode: docs\n  theme: corporate\n"+site), 0o644))
+		out := t.TempDir()
+		app, _, _ := newTestApplication(t)
+		cmd := app.newRootCommand()
+		cmd.SetArgs(append([]string{"--no-logo", "--publish", "--config", config, "--no-json", "--no-llm", "-o", out, root}, flags...))
+		require.NoError(t, cmd.Execute())
+		paths, err := filepath.Glob(filepath.Join(out, "services", "*", "versions", "*", "specs", "*", "operations", "attach.html"))
+		require.NoError(t, err)
+		require.Len(t, paths, 1)
+		page, err := os.ReadFile(paths[0])
+		require.NoError(t, err)
+		return string(page)
+	}
+	const action = `<pp-try-it data-operation="`
+	const enabled = "  tryIt: true\n"
+	assert.False(t, strings.Contains(render(""), "<pp-try-it"), "off by default")
+	assert.False(t, strings.Contains(render(enabled, "--try-it=false"), "<pp-try-it"), "flag overrides the site")
+	_, rest, found := strings.Cut(render(enabled), action)
+	require.True(t, found, "hosted operation must expose the configured editor")
+	attr, _, found := strings.Cut(rest, `"`)
+	require.True(t, found)
+	var operation struct {
+		Bodies []struct{ FormSchema string }
+	}
+	require.NoError(t, json.Unmarshal([]byte(html.UnescapeString(attr)), &operation))
+	require.Len(t, operation.Bodies, 1)
+	var form struct {
+		Required   []string
+		Properties struct {
+			Files struct {
+				Type  string
+				Items struct{ Format string }
+			}
+			Category struct{ Enum []string }
+			Note     struct{ Type string }
+		}
+	}
+	require.NoError(t, json.Unmarshal([]byte(operation.Bodies[0].FormSchema), &form))
+	assert.Equal(t, []string{"files"}, form.Required)
+	assert.Equal(t, "array", form.Properties.Files.Type)
+	assert.Equal(t, "binary", form.Properties.Files.Items.Format)
+	assert.Equal(t, []string{"draft", "final"}, form.Properties.Category.Enum)
+	assert.Equal(t, "string", form.Properties.Note.Type)
+}
+
+func TestRootCommand_SpecKeepsOperationURLsAndLinksGuideMarkdown(t *testing.T) {
+	root := t.TempDir()
+	spec := writeSingleFileSpec(t, root)
+	require.NoError(t, os.Mkdir(filepath.Join(root, "docs"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "setup.md"), []byte("# Setup\n"), 0o644))
+
+	for _, htmlOnly := range []bool{false, true} {
+		out := t.TempDir()
+		app, _, _ := newTestApplication(t)
+		cmd := app.newRootCommand()
+		cmd.SetArgs([]string{"--no-logo", "--publish", "--no-json", fmt.Sprintf("--no-llm=%t", htmlOnly), "-o", out, spec})
+		require.NoError(t, cmd.Execute())
+		assert.FileExists(t, filepath.Join(out, "operations", "list-burgers.html"))
+		guide, err := os.ReadFile(filepath.Join(out, "setup.html"))
+		require.NoError(t, err)
+		assert.Equal(t, !htmlOnly, fileExists(filepath.Join(out, "setup.md")))
+		assert.Equal(t, !htmlOnly, bytes.Contains(guide, []byte(`href="setup.md"`)), "first build, HTML only = %t", htmlOnly)
+	}
+}
+
+func TestRootCommand_MarkdownOnlyGuideIncludesMedia(t *testing.T) {
+	root, out := t.TempDir(), t.TempDir()
+	writeAggregateSpecFile(t, root, "services/notes/openapi.yaml", "Notes", "1.0.0")
+	docs := filepath.Join(root, "docs")
+	require.NoError(t, os.Mkdir(docs, 0o755))
+	const guide = "---\naudience: agents\n---\n# Start\n\n![diagram](diagram.svg)\n"
+	require.NoError(t, os.WriteFile(filepath.Join(docs, "start.md"), []byte(guide), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(docs, "diagram.svg"), []byte("<svg/>"), 0o644))
+
+	app, _, _ := newTestApplication(t)
+	cmd := app.newRootCommand()
+	cmd.SetArgs([]string{"--no-logo", "--mode", "docs", "--no-html", "--no-json", "-o", out, root})
+	require.NoError(t, cmd.Execute())
+	md, err := os.ReadFile(filepath.Join(out, "start.md"))
+	require.NoError(t, err)
+	_, link, found := strings.Cut(string(md), "![diagram](")
+	require.True(t, found)
+	name, _, found := strings.Cut(link, ")")
+	require.True(t, found)
+	image, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(name)))
+	require.NoError(t, err)
+	assert.Equal(t, "<svg/>", string(image))
+	assert.NoFileExists(t, filepath.Join(out, "index.html"))
 }
 
 func TestBuildAggregateConfig_PropagatesServiceIdentityAndContractRoles(t *testing.T) {
