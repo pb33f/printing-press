@@ -594,6 +594,7 @@ func TestRootSiteConfig(t *testing.T) {
 		TryIt: true,
 		Mode:  "docs", Theme: "simple", Nav: "guides/nav.yaml",
 		Layouts: "layouts", AppURL: "https://app.example.org",
+		URLs: "file", URL: "https://docs.example.org",
 	}}
 	opts := &rootOptions{}
 	applyConfigToRootOptions(cmd, opts, file)
@@ -604,6 +605,8 @@ func TestRootSiteConfig(t *testing.T) {
 	assert.Equal(t, "layouts", cfg.SiteLayouts)
 	assert.True(t, cfg.TryIt)
 	assert.Equal(t, "https://app.example.org", cfg.AppURL)
+	assert.Equal(t, "file", cfg.URLs)
+	assert.Equal(t, "https://docs.example.org", cfg.SiteURL)
 
 	require.NoError(t, cmd.Flags().Set("try-it", "false"))
 	opts.tryIt = false
@@ -726,13 +729,14 @@ func TestRootCommand_MarkdownOnlyGuideIncludesMedia(t *testing.T) {
 	cmd := app.newRootCommand()
 	cmd.SetArgs([]string{"--no-logo", "--mode", "docs", "--no-html", "--no-json", "-o", out, root})
 	require.NoError(t, cmd.Execute())
-	md, err := os.ReadFile(filepath.Join(out, "start.md"))
+	// A docs site writes a page as the index of its own folder.
+	md, err := os.ReadFile(filepath.Join(out, "start", "index.md"))
 	require.NoError(t, err)
 	_, link, found := strings.Cut(string(md), "![diagram](")
 	require.True(t, found)
 	name, _, found := strings.Cut(link, ")")
 	require.True(t, found)
-	image, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(name)))
+	image, err := os.ReadFile(filepath.Join(out, "start", filepath.FromSlash(name)))
 	require.NoError(t, err)
 	assert.Equal(t, "<svg/>", string(image))
 	assert.NoFileExists(t, filepath.Join(out, "index.html"))
